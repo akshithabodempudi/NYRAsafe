@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYRAsafe - Women's Safety App</title>
+    <link rel="icon" href="NYRAsafe logo.jpeg" type="image/jpeg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Playfair+Display:wght@700&display=swap');
+        
+        :root {
+            --tw-color-pink: #ec48e6;
+        }
+        
+        .tailwind-ready * {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .logo-font {
+            font-family: 'Playfair Display', sans-serif;
+        }
+
+        .hero-bg {
+            background-image: linear-gradient(rgba(236, 72, 209, 0.964), rgba(237, 29, 133, 0.75)), 
+                              url('https://drive.google.com/file/d/1PVbU2f_qOr648RUA421gLBipMVTUF5w-/view?usp=drive_link');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .nav-link {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .nav-link:hover {
+            transform: translateY(-2px);
+            color: #d944c0f9;
+        }
+
+        .sos-button {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .map-container {
+            height: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgb(235, 100, 215);
+        }
+
+        .section-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .section-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="tailwind-ready">
+    <!-- NAVBAR -->
+    <nav class="bg-white border-b border-pink-100 shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <!-- LOGO -->
+            <!-- Replace the above logo div with this -->
+<div class="flex items-center gap-3">
+    <img src="NYRAsafe logo.jpeg" 
+         alt="NYRAsafe Logo" 
+         class="h-20 w-auto object-contain">
+    
+    <!-- Optional: Keep the tagline if you want -->
+    <span class="text-xs font-medium bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full mt-1 hidden sm:inline">
+        Women's Safety
+    </span>
+</div>
+
+            <!-- MENU -->
+            <div id="nav-menu" class="hidden md:flex items-center gap-8 text-gray-700 font-medium">
+                <a onclick="navigateToSection('home')" class="nav-link cursor-pointer">Home</a>
+                <a onclick="navigateToSection('sos')" class="nav-link cursor-pointer">SOS</a>
+                <a onclick="navigateToSection('location')" class="nav-link cursor-pointer">Live Location</a>
+                <a onclick="navigateToSection('contacts')" class="nav-link cursor-pointer">Contacts</a>
+                <a onclick="navigateToSection('self-defense')" class="nav-link cursor-pointer">Self Defense</a>
+                <a onclick="navigateToSection('nearby')" class="nav-link cursor-pointer">Nearby Help</a>
+                <a onclick="navigateToSection('extra')" class="nav-link cursor-pointer">Extra Features</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <!-- LOGIN / USER -->
+                <div id="auth-section" class="flex items-center gap-3">
+    <!-- Will be populated by JavaScript -->
+                </div>
+
+                <!-- MOBILE HAMBURGER -->
+                <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 flex items-center justify-center text-3xl text-pink-500">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <!-- MOBILE MENU -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t px-6 py-4">
+            <div class="flex flex-col gap-4 text-gray-700 font-medium">
+                <a onclick="navigateToSection('home');toggleMobileMenu()" class="py-2">Home</a>
+                <a onclick="navigateToSection('sos');toggleMobileMenu()" class="py-2">SOS</a>
+                <a onclick="navigateToSection('location');toggleMobileMenu()" class="py-2">Live Location</a>
+                <a onclick="navigateToSection('contacts');toggleMobileMenu()" class="py-2">Contacts</a>
+                <a onclick="navigateToSection('self-defense');toggleMobileMenu()" class="py-2">Self Defense</a>
+                <a onclick="navigateToSection('nearby');toggleMobileMenu()" class="py-2">Nearby Help</a>
+                <a onclick="navigateToSection('extra');toggleMobileMenu()" class="py-2">Extra Features</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- LANDING PAGE (before login) -->
+    <div id="landing-page" class="hero-bg min-h-screen flex items-center">
+        <div class="max-w-7xl mx-auto px-6 py-24 text-white">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h1 class="text-6xl md:text-7xl font-bold logo-font leading-none tracking-tighter mb-6">
+                        NYRAsafe<br>You're Never Alone
+                    </h1>
+                    <p class="text-2xl font-light mb-10 max-w-md">Your personal guardian angel. Instant SOS, live tracking, AI protection &amp; more — built exclusively for women's safety.</p>
+                    
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="showLoginModal()" 
+                                class="px-10 py-5 bg-white text-pink-500 font-semibold rounded-3xl text-xl shadow-xl hover:shadow-pink-300 transition-all flex items-center gap-3">
+                            <span>Login to Your Safety Hub</span>
+                            <span class="text-2xl">→</span>
+                        </button>
+                        
+                        <button onclick="fakeDemoMode()" 
+                                class="px-8 py-5 border-2 border-white font-semibold rounded-3xl text-xl hover:bg-white/10 transition-all">
+                            Watch 30-second Demo
+                        </button>
+                    </div>
+
+                    <div class="mt-16 flex items-center gap-8 text-sm">
+                        <div class="flex -space-x-4">
+                            <div class="w-8 h-8 bg-white/30 backdrop-blur rounded-2xl flex items-center justify-center text-xl">🛡️</div>
+                            <div class="w-8 h-8 bg-white/30 backdrop-blur rounded-2xl flex items-center justify-center text-xl">📍</div>
+                            <div class="w-8 h-8 bg-white/30 backdrop-blur rounded-2xl flex items-center justify-center text-xl">📞</div>
+                        </div>
+                        <div>
+                            Trusted by <span class="font-semibold">87,452 women</span> across India<br>
+                            <span class="text-pink-200">Real-time protection • Hyderabad • Delhi • Mumbai</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex justify-end">
+                    <div class="bg-white/10 backdrop-blur-3xl rounded-3xl p-8 max-w-xs border border-white/30">
+                        <div class="text-center mb-6">
+                            <div class="inline-flex items-center gap-2 bg-white text-pink-500 text-sm font-semibold px-6 py-3 rounded-3xl mb-4">
+                                LIVE DEMO
+                            </div>
+                            <h3 class="text-3xl font-semibold text-white">SOS activated in 1.2 seconds</h3>
+                        </div>
+                        <div class="space-y-6 text-white">
+                            <div class="flex justify-between items-center">
+                                <div>📍 Live location shared</div>
+                                <div class="text-green-400">✓</div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>📨 Messages sent to 3 contacts</div>
+                                <div class="text-green-400">✓</div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>📞 AI calling control room</div>
+                                <div class="text-green-400">✓</div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>🎤 Voice &amp; video recording started</div>
+                                <div class="text-green-400">✓</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP DASHBOARD (after login) -->
+    <div id="dashboard" class="hidden min-h-screen bg-gray-50">
+        
+        <!-- DASHBOARD HEADER -->
+        <div class="bg-white border-b px-6 py-6 flex items-center justify-between sticky top-0 z-40">
+            <h2 id="page-title" class="text-3xl font-semibold text-gray-800">Welcome back, Priya 👋</h2>
+            
+            <div class="flex items-center gap-6">
+                <!-- Safe Mode Toggle -->
+                <div class="flex items-center gap-3 bg-white border border-pink-100 rounded-3xl px-5 py-2">
+                    <span class="font-medium text-gray-600">Safe Mode</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="safe-mode-toggle" onclick="toggleSafeMode()" class="sr-only peer">
+                        <div class="w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-pink-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-pink-500"></div>
+                    </label>
+                </div>
+
+                <!-- Current Location -->
+                <div onclick="shareLiveLocation()" class="flex items-center gap-2 text-sm bg-pink-50 text-pink-600 px-5 py-3 rounded-3xl font-medium cursor-pointer hover:bg-pink-100">
+                    📍 <span id="current-location-text">Hyderabad, Telangana</span>
+                </div>
+
+                <!-- Logout -->
+                <button onclick="logout()" 
+                        class="text-gray-500 hover:text-pink-500 flex items-center gap-2 font-medium">
+                    <span>Logout</span>
+                    <span class="text-xl">→</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 py-8">
+            
+            <!-- HOME / QUICK ACTIONS -->
+            <div id="section-home" class="section-content">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+                    <!-- Big SOS Button -->
+                    <button onclick="triggerSOS()" 
+                            class="sos-button col-span-2 md:col-span-1 bg-gradient-to-br from-pink-500 to-rose-500 text-white h-64 rounded-3xl flex flex-col items-center justify-center gap-6 shadow-2xl shadow-pink-500/50 hover:brightness-110 transition-all">
+                        <div class="text-8xl">🚨</div>
+                        <div class="text-center">
+                            <div class="text-4xl font-bold tracking-widest">SOS</div>
+                            <p class="text-pink-100 text-xl">Tap to activate emergency</p>
+                            <p class="text-xs mt-2 opacity-75">Messages + AI call + Recording</p>
+                        </div>
+                    </button>
+
+                    <!-- Quick tools -->
+                    <div onclick="triggerVoiceSOS()" class="section-card bg-white rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer border border-pink-100">
+                        <div class="text-6xl mb-4">🎤</div>
+                        <h4 class="font-semibold text-xl">Voice SOS</h4>
+                        <p class="text-gray-500 text-sm mt-2">Shout &gt; 70dB to trigger automatically</p>
+                        <div id="voice-status" class="mt-4 text-xs bg-gray-100 px-4 py-1 rounded-2xl">Ready to listen</div>
+                    </div>
+
+                    <div onclick="triggerFakeCall()" class="section-card bg-white rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer border border-pink-100">
+                        <div class="text-6xl mb-4">📱</div>
+                        <h4 class="font-semibold text-xl">Fake Call</h4>
+                        <p class="text-gray-500 text-sm mt-2">AI voice call to pretend you're busy</p>
+                    </div>
+
+                    <div onclick="triggerAlarm()" class="section-card bg-white rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer border border-pink-100">
+                        <div class="text-6xl mb-4">🔊</div>
+                        <h4 class="font-semibold text-xl">Loud Alarm</h4>
+                        <p class="text-gray-500 text-sm mt-2">110dB siren sound</p>
+                    </div>
+                </div>
+
+                <!-- Live Map Preview -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-end mb-4">
+                        <h3 class="text-2xl font-semibold">Your Live Location</h3>
+                        <button onclick="navigateToSection('location')" 
+                                class="text-pink-500 text-sm font-medium flex items-center gap-1 hover:underline">
+                            Full Map <span class="text-lg">→</span>
+                        </button>
+                    </div>
+                    <div id="mini-map" class="map-container w-full"></div>
+                </div>
+            </div>
+
+            <!-- SOS SECTION -->
+            <div id="section-sos" class="section-content hidden">
+                <div class="max-w-2xl mx-auto bg-white rounded-3xl p-10 shadow-xl">
+                    <h2 class="text-5xl font-bold text-center text-pink-500 mb-8">Emergency SOS Panel</h2>
+                    <button onclick="triggerSOS()" 
+                            class="w-full py-8 text-4xl font-bold bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-3xl mb-8 hover:brightness-110">
+                        ACTIVATE FULL SOS
+                    </button>
+                    <div class="grid grid-cols-2 gap-6 text-center">
+                        <div class="bg-pink-50 rounded-3xl p-6">
+                            📨 Messages sent to emergency contacts
+                        </div>
+                        <div class="bg-pink-50 rounded-3xl p-6">
+                            📞 AI calling nearest control room
+                        </div>
+                        <div class="bg-pink-50 rounded-3xl p-6">
+                            🎥 Voice + Video recording started
+                        </div>
+                        <div class="bg-pink-50 rounded-3xl p-6">
+                            📍 Live location shared every 3 seconds
+                        </div>
+                    </div>
+                    <div id="sos-recording-status" class="mt-8 text-center text-sm font-medium text-red-500 hidden flex items-center justify-center gap-2">
+                        <span class="relative flex h-3 w-3">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                        </span>
+                        RECORDING IN PROGRESS — 00:00
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIVE LOCATION SECTION -->
+            <div id="section-location" class="section-content hidden">
+                <h2 class="text-3xl font-semibold mb-6">Live Location Sharing</h2>
+                <div id="full-map" class="map-container w-full mb-8"></div>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="shareLiveLocation()" 
+                            class="px-8 py-4 bg-pink-500 text-white rounded-3xl font-semibold flex items-center gap-3">
+                        📤 Share with Emergency Contacts
+                    </button>
+                    <button onclick="copyLocationLink()" 
+                            class="px-8 py-4 border border-pink-500 text-pink-500 rounded-3xl font-semibold">Copy Google Maps Link</button>
+                </div>
+                <p class="text-center text-gray-500 text-sm mt-6">Google Maps API integrated • Real-time updates every 5s</p>
+            </div>
+
+            <!-- EMERGENCY CONTACTS SECTION -->
+            <div id="section-contacts" class="section-content hidden">
+                <h2 class="text-3xl font-semibold mb-6">Emergency Contacts</h2>
+                
+                <div class="bg-white rounded-3xl p-8 mb-8">
+                    <h4 class="font-semibold mb-4">Add New Contact</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <input id="contact-name" type="text" placeholder="Name" 
+                               class="px-6 py-4 rounded-3xl border border-gray-200 focus:border-pink-300 outline-none">
+                        <input id="contact-phone" type="tel" placeholder="+91 Phone Number" 
+                               class="px-6 py-4 rounded-3xl border border-gray-200 focus:border-pink-300 outline-none">
+                        <button onclick="addEmergencyContact()" 
+                                class="px-8 py-4 bg-pink-500 text-white rounded-3xl font-semibold">Save Contact</button>
+                    </div>
+                </div>
+
+                <h4 class="font-semibold mb-4 text-gray-600">Saved Contacts</h4>
+                <div id="contacts-list" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- SELF DEFENSE SECTION -->
+            <div id="section-self-defense" class="section-content hidden">
+                <h2 class="text-3xl font-semibold mb-6">Self Defense Techniques</h2>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Technique 1 -->
+                    <div class="section-card bg-white rounded-3xl overflow-hidden">
+                        <img src="https://picsum.photos/id/1005/600/300" alt="Palm strike" class="w-full h-52 object-cover">
+                        <div class="p-6">
+                            <h4 class="font-semibold text-xl mb-1">Palm Heel Strike</h4>
+                            <p class="text-gray-500 text-sm mb-4">Powerful upward strike to nose or chin. Use when grabbed from front.</p>
+                            <a href="https://www.youtube.com/embed/5V4hL4f5o4I" target="_blank" 
+                               class="inline-flex items-center gap-2 text-pink-500 text-sm font-medium">
+                                Watch video tutorial →
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Technique 2 -->
+                    <div class="section-card bg-white rounded-3xl overflow-hidden">
+                        <img src="https://picsum.photos/id/1016/600/300" alt="Knee strike" class="w-full h-52 object-cover">
+                        <div class="p-6">
+                            <h4 class="font-semibold text-xl mb-1">Knee to Groin</h4>
+                            <p class="text-gray-500 text-sm mb-4">Fastest way to disable an attacker when pulled close.</p>
+                            <a href="https://www.youtube.com/embed/3g8Z8vQfKkM" target="_blank" 
+                               class="inline-flex items-center gap-2 text-pink-500 text-sm font-medium">
+                                Watch video tutorial →
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Technique 3 -->
+                    <div class="section-card bg-white rounded-3xl overflow-hidden">
+                        <img src="https://picsum.photos/id/201/600/300" alt="Escape grab" class="w-full h-52 object-cover">
+                        <div class="p-6">
+                            <h4 class="font-semibold text-xl mb-1">Wrist Escape + Run</h4>
+                            <p class="text-gray-500 text-sm mb-4">Break free from wrist grab and create distance.</p>
+                            <a href="https://www.youtube.com/embed/8f5kLq1zq9A" target="_blank" 
+                               class="inline-flex items-center gap-2 text-pink-500 text-sm font-medium">
+                                Watch video tutorial →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NEARBY HELP SECTION -->
+            <div id="section-nearby" class="section-content hidden">
+                <h2 class="text-3xl font-semibold mb-6">Nearest Emergency Services</h2>
+                <div id="nearby-list" class="grid md:grid-cols-3 gap-6">
+                    <!-- Populated by JS with mock data + current location -->
+                </div>
+            </div>
+
+            <!-- EXTRA FEATURES SECTION -->
+            <div id="section-extra" class="section-content hidden">
+                <h2 class="text-3xl font-semibold mb-8">Extra Safety Features</h2>
+                
+                <!-- Cab Travel -->
+                <div class="bg-white rounded-3xl p-8 mb-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h4 class="font-semibold text-xl">🚕 Travelling in a Cab?</h4>
+                        <span class="text-xs bg-green-100 text-green-700 px-4 py-1 rounded-3xl">Auto-share enabled</span>
+                    </div>
+                    <div class="flex gap-4">
+                        <input id="cab-number" placeholder="Cab registration number (e.g. TS09AB1234)" 
+                               class="flex-1 px-6 py-5 rounded-3xl border border-gray-200">
+                        <button onclick="shareCabDetails()" 
+                                class="px-10 bg-pink-500 text-white font-semibold rounded-3xl">Share Driver Details with Contacts</button>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-4">Driver name, photo &amp; vehicle details will be instantly shared</p>
+                </div>
+
+                <!-- Wearables -->
+                <div class="bg-white rounded-3xl p-8 mb-8">
+                    <h4 class="font-semibold text-xl mb-6">🔗 Connect Wearables</h4>
+                    <div class="flex gap-6">
+                        <button onclick="connectWearable('watch')" 
+                                class="flex-1 border border-pink-200 hover:border-pink-500 rounded-3xl py-6 text-center transition-colors">
+                            <div class="text-5xl mb-3">⌚</div>
+                            <div class="font-medium">Smart Watch</div>
+                            <div class="text-xs text-gray-500">Apple Watch / Samsung Galaxy Watch</div>
+                        </button>
+                        <button onclick="connectWearable('band')" 
+                                class="flex-1 border border-pink-200 hover:border-pink-500 rounded-3xl py-6 text-center transition-colors">
+                            <div class="text-5xl mb-3">📿</div>
+                            <div class="font-medium">Safety Band</div>
+                            <div class="text-xs text-gray-500">Fall detection + SOS button</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Route Monitoring -->
+                <div class="bg-white rounded-3xl p-8">
+                    <h4 class="font-semibold text-xl mb-4">🛣️ Route Monitoring (Cab / Auto)</h4>
+                    <button onclick="startRouteMonitoring()" 
+                            class="w-full py-6 text-xl font-semibold bg-gradient-to-r from-pink-400 to-pink-600 text-white rounded-3xl mb-4">
+                        Start Journey Monitoring
+                    </button>
+                    <p id="route-status" class="text-center text-sm text-gray-400">AI will detect route deviation and call you instantly</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIN MODAL -->
+    <!-- UPDATED LOGIN MODAL with Remember Me -->
+<div onclick="if(event.target.id === 'login-modal') hideLoginModal()" 
+     id="login-modal" 
+     class="hidden fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center">
+    <div onclick="event.stopImmediatePropagation()" 
+         class="bg-white rounded-3xl max-w-md w-full mx-4 p-10">
+
+        <h2 class="text-3xl font-semibold text-center mb-6">Login to NYRAsafe</h2>
+        
+        <!-- Tabs -->
+        <div class="flex border-b mb-8">
+            <button onclick="switchLoginTab(0)" id="tab-phone" 
+                    class="flex-1 py-3 font-medium border-b-4 border-pink-500 text-pink-500">Mobile Number</button>
+            <button onclick="switchLoginTab(1)" id="tab-email" 
+                    class="flex-1 py-3 font-medium text-gray-500">Email</button>
+        </div>
+
+        <!-- PHONE TAB -->
+        <div id="phone-tab">
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm text-gray-500 mb-2">Mobile Number</label>
+                    <div class="flex gap-3">
+                        <input type="text" value="+91" readonly class="w-20 px-4 py-5 border border-gray-200 rounded-3xl text-center">
+                        <input id="login-phone" type="tel" placeholder="9876543210" 
+                               class="flex-1 px-6 py-5 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none text-lg">
+                    </div>
+                </div>
+
+                <button onclick="sendOTP()" class="w-full py-6 bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xl rounded-3xl">
+                    Send OTP
+                </button>
+
+                <div id="otp-section" class="hidden space-y-4">
+                    <label class="block text-sm text-gray-500 mb-2">Enter OTP</label>
+                    <input id="login-otp" type="text" maxlength="6" placeholder="123456" 
+                           class="w-full px-6 py-5 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none text-center text-2xl tracking-widest">
+                    <button onclick="verifyOTP()" class="w-full py-6 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold text-xl rounded-3xl">
+                        Verify OTP & Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- EMAIL TAB -->
+        <div id="email-tab" class="hidden space-y-6">
+            <div>
+                <label class="block text-sm text-gray-500 mb-2">Email Address</label>
+                <input id="login-email" type="email" placeholder="priya.sharma@gmail.com" 
+                       class="w-full px-6 py-5 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm text-gray-500 mb-2">Password</label>
+                <div class="relative">
+                    <input id="login-password" type="password" value="nyrasafe123"
+                           class="w-full px-6 py-5 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none pr-14">
+                    <button type="button" onclick="togglePasswordVisibility()" 
+                            class="absolute right-6 top-1/2 -translate-y-1/2 text-2xl text-gray-400 hover:text-pink-500">
+                        <span id="eye-icon">👁️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me Checkbox -->
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="remember-me" class="w-5 h-5 accent-pink-500">
+                <label for="remember-me" class="text-sm text-gray-600 cursor-pointer">Remember me (Stay logged in)</label>
+            </div>
+
+            <button onclick="performEmailLogin()" 
+                    class="w-full py-6 bg-pink-500 hover:bg-pink-600 text-white font-semibold text-xl rounded-3xl">
+                Login with Email
+            </button>
+        </div>
+
+        <div class="text-center text-xs text-gray-500 mt-8">
+            Demo Mode • Mobile login is recommended
+        </div>
+    </div>
+</div>
+                
+<div>
+<label class="block text-sm text-gray-500 mb-2">Password</label>
+    <div class="relative">
+        <input id="login-password" 
+               type="password" 
+               value="nyrasafe123"
+               class="w-full px-6 py-5 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none pr-14 text-lg">
+
+        <!-- Eye Icon Button -->
+        <button type="button" 
+                id="toggle-password-btn"
+                class="absolute right-6 top-1/2 -translate-y-1/2 text-gray-400 hover:text-pink-500 text-2xl transition-colors focus:outline-none">
+            👁️
+        </button>
+    </div>
+</div>
+
+
+
+                <button onclick="performLogin()" 
+                        class="w-full py-6 bg-pink-500 text-white font-semibold text-xl rounded-3xl hover:bg-pink-600 transition-colors">
+                    Login Securely
+                </button>
+
+                <div class="text-center text-sm text-gray-500">
+                    Demo account pre-filled • Data stored in secure database
+                </div>
+                
+                <div onclick="hideLoginModal()" class="text-center text-pink-500 cursor-pointer text-sm font-medium">Cancel</div>
+            </div>
+        </div>
+    </div>
+
+    let userLat = 17.3850;
+let userLng = 78.4867;
+let currentAccuracy = 50;
+let watchId = null;
+let currentAddress = "Hyderabad, Telangana";
+    <script>
+        // Tailwind script initialization
+        function initializeTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        configUser: userConfig,
+                        theme: {
+                            extend: {
+                                colors: {
+                                    pink: '#ec4899'
+                                }
+                            }
+                        }
+                    }
+                },
+                theme: {
+                    extend: {},
+                },
+            }
+        }
+        
+        // Global variables
+        let currentUser = null
+        let emergencyContacts = []
+        let map = null
+        let fullMap = null
+        let userLat = 17.3850  // Hyderabad default
+        let userLng = 78.4867
+        let mediaRecorder = null
+        let recordedChunks = []
+        let isRecording = false
+        let voiceMonitorInterval = null
+        let routeInterval = null
+
+        // Mock database (localStorage acts as backend for demo)
+        function loadFromDB() {
+            const savedUser = localStorage.getItem('nyrasafe_user')
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser)
+            }
+            
+            const savedContacts = localStorage.getItem('nyrasafe_contacts')
+            if (savedContacts) {
+                emergencyContacts = JSON.parse(savedContacts)
+            }
+        }
+
+        function saveToDB() {
+            if (currentUser) localStorage.setItem('nyrasafe_user', JSON.stringify(currentUser))
+            localStorage.setItem('nyrasafe_contacts', JSON.stringify(emergencyContacts))
+        }
+
+        // Show/hide sections
+        function showSection(sectionId) {
+            document.querySelectorAll('.section-content').forEach(el => {
+                el.classList.add('hidden')
+            })
+            const target = document.getElementById('section-' + sectionId)
+            if (target) target.classList.remove('hidden')
+            
+            // Update page title
+            const titles = {
+                home: 'Dashboard • NYRAsafe',
+                sos: 'Emergency SOS',
+                location: 'Live Location Tracking',
+                contacts: 'Emergency Contacts',
+                'self-defense': 'Self Defense Training',
+                nearby: 'Nearby Emergency Services',
+                extra: 'Extra Safety Tools'
+            }
+            document.getElementById('page-title').innerHTML = titles[sectionId] || 'NYRAsafe'
+        }
+
+        function navigateToSection(section) {
+            if (!currentUser) return
+            showSection(section)
+            
+            // Special init for maps
+            if (section === 'location' && !fullMap) {
+                setTimeout(initFullMap, 300)
+            }
+        }
+
+        // Login Modal
+        function showLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden')
+            document.getElementById('login-modal').classList.add('flex')
+        }
+        
+        function hideLoginModal() {
+            const modal = document.getElementById('login-modal')
+            modal.classList.add('hidden')
+            modal.classList.remove('flex')
+        }
+
+        // Perform login (simulates backend authentication)
+        
+        let currentLoginMethod = 0; // 0 = Phone, 1 = Email
+let generatedOTP = "";
+
+// Switch between Phone and Email tabs
+function switchLoginTab(tab) {
+    currentLoginMethod = tab;
+    
+    document.getElementById('tab-phone').classList.toggle('border-pink-500', tab === 0);
+    document.getElementById('tab-phone').classList.toggle('text-pink-500', tab === 0);
+    document.getElementById('tab-phone').classList.toggle('text-gray-500', tab !== 0);
+    
+    document.getElementById('tab-email').classList.toggle('border-pink-500', tab === 1);
+    document.getElementById('tab-email').classList.toggle('text-pink-500', tab === 1);
+    document.getElementById('tab-email').classList.toggle('text-gray-500', tab !== 1);
+    
+    document.getElementById('phone-tab').classList.toggle('hidden', tab !== 0);
+    document.getElementById('email-tab').classList.toggle('hidden', tab !== 1);
+}
+
+// Send OTP (Demo simulation)
+function sendOTP() {
+    const phone = document.getElementById('login-phone').value.trim();
+    if (!phone || phone.length < 10) {
+        alert("Please enter a valid 10-digit mobile number");
+        return;
+    }
+    
+    // Generate random 6-digit OTP
+    generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    console.log(`%c📲 OTP Sent to +91 ${phone} → OTP: ${generatedOTP}`, 'color:#ec4899; font-weight:bold');
+    
+    alert(`✅ OTP sent successfully to +91 ${phone}\n\nDemo OTP: ${generatedOTP} (Check console for real flow)`);
+    
+    // Show OTP input
+    document.getElementById('otp-section').classList.remove('hidden');
+}
+
+// Verify OTP
+function verifyOTP() {
+    const enteredOTP = document.getElementById('login-otp').value.trim();
+    
+    if (enteredOTP === generatedOTP) {
+        // Successful Phone Login
+        currentUser = {
+            name: "Priya Sharma",
+            phone: document.getElementById('login-phone').value,
+            email: "priya.sharma@gmail.com",
+            id: "user_" + Date.now()
+        };
+        
+        saveToDB();
+        hideLoginModal();
+        sendLoginSuccessNotification("phone");
+        loadDashboard();
+    } else {
+        alert("❌ Incorrect OTP. Please try again.");
+    }
+}
+
+// Email Login (existing logic improved)
+function performEmailLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value.trim();
+    const errorMsg = document.getElementById('email-error');
+
+    if (!isValidEmail(email)) {
+        errorMsg.textContent = "Please enter a valid email address";
+        errorMsg.classList.remove('hidden');
+        return;
+    }
+
+    if (password.length < 4) {
+        alert("Please enter password");
+        return;
+    }
+
+    currentUser = {
+        name: email.split('@')[0].replace('.', ' ').replace(/^\w/, c => c.toUpperCase()),
+        email: email,
+        id: "user_" + Date.now()
+    };
+
+    saveToDB();
+    hideLoginModal();
+    sendLoginSuccessNotification("email");
+    loadDashboard();
+}
+
+// Send success notification
+function sendLoginSuccessNotification(method) {
+    const msg = method === "phone" 
+        ? "✅ Login successful using Mobile Number!" 
+        : "✅ Login successful using Email!";
+    
+    alert(msg + "\n\nWelcome back to NYRAsafe 💖");
+}
+
+// Keep your existing isValidEmail() and togglePasswordVisibility() functions
+        // ==================== EMAIL VALIDATION ====================
+function isValidEmail(email) {
+    const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    return regex.test(email.trim());
+}
+
+// ==================== IMPROVED PERFORM LOGIN ====================
+function performLogin() {
+    const emailInput = document.getElementById('login-email');
+    const passwordInput = document.getElementById('login-password');
+    const errorMsg = document.getElementById('email-error');
+
+    const email = emailInput.value.trim();
+    const password = passwordInput.value.trim();
+
+    // Reset error
+    errorMsg.classList.add('hidden');
+
+    // Validate Email
+    if (!email) {
+        errorMsg.textContent = "Email is required";
+        errorMsg.classList.remove('hidden');
+        return;
+    }
+
+    if (!isValidEmail(email)) {
+        errorMsg.textContent = "Please enter a valid email address";
+        errorMsg.classList.remove('hidden');
+        return;
+    }
+
+    // Simple password check (demo)
+    if (password.length < 4) {
+        alert("Password is too short");
+        return;
+    }
+
+    // Success - Create user
+    currentUser = {
+        name: email.split('@')[0].replace('.', ' ').replace(/^\w/, c => c.toUpperCase()), // e.g. Priya Sharma
+        email: email,
+        id: "user_" + Date.now()
+    };
+
+    saveToDB();
+    hideLoginModal();
+
+    // Send Login Success Email (Demo + Real)
+    sendLoginSuccessEmail(email);
+
+    // Load Dashboard
+    loadDashboard();
+}
+
+// ==================== SEND LOGIN SUCCESS EMAIL ====================
+function sendLoginSuccessEmail(userEmail) {
+    const subject = "✅ Login Successful - Welcome to NYRAsafe";
+    const message = `
+        Hello,
+
+        You have successfully logged into NYRAsafe - Women's Safety App.
+
+        Email: ${userEmail}
+        Time: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+
+        Stay safe! Your guardian angel is always with you. 💖
+
+        If this wasn't you, please contact support immediately.
+
+        Regards,
+        NYRAsafe Team
+    `;
+
+    // 1. Console Log (Always visible for demo)
+    console.log(`%c📧 Login Success Email Sent to: ${userEmail}`, 'color:#ec4899; font-weight:bold');
+    console.log(`Subject: ${subject}`);
+    console.log(message);
+
+    // 2. Show nice alert to user
+    alert(`✅ Login Successful!\n\nA confirmation email has been sent to:\n${userEmail}`);
+
+    // 3. Optional: Real email sending using EmailJS (Free & Easy)
+    // Uncomment and configure if you want real emails:
+    /*
+    if (typeof emailjs !== 'undefined') {
+        emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+            to_email: userEmail,
+            user_name: currentUser.name,
+            login_time: new Date().toLocaleString()
+        }).then(() => {
+            console.log("Real email sent via EmailJS");
+        }).catch(err => console.log("EmailJS error:", err));
+    }
+    */
+}
+
+        function logout() {
+            currentUser = null
+            localStorage.removeItem('nyrasafe_user')
+            document.getElementById('dashboard').classList.add('hidden')
+            document.getElementById('landing-page').classList.remove('hidden')
+            document.getElementById('auth-section').innerHTML = `
+                <button onclick="showLoginModal()" 
+                        class="px-7 py-3 bg-pink-500 text-white font-semibold rounded-3xl hover:bg-pink-600">Login</button>
+            `
+        }
+
+        // Load full dashboard after login
+        function loadDashboard() {
+            document.getElementById('landing-page').classList.add('hidden')
+            document.getElementById('dashboard').classList.remove('hidden')
+            
+            // Update auth section
+            document.getElementById('auth-section').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div class="font-semibold">${currentUser.name}</div>
+                        <div class="text-xs text-pink-500">${currentUser.email}</div>
+                    </div>
+                    <div class="w-9 h-9 bg-pink-100 text-pink-500 rounded-2xl flex items-center justify-center text-2xl">👩🏻‍💼</div>
+                </div>
+            `
+            loadFromDB()
+            renderContactsList()
+            renderNearbyPlaces()
+            initMiniMap()
+            
+            // Default to home
+            showSection('home')
+        }
+
+        // Fake demo mode for landing page
+        function fakeDemoMode() {
+            alert("🎥 DEMO MODE\n\nIn a real app this would show a beautiful 30-second animated walkthrough.\n\nSOS → Messages sent ✓\nAI call to control room ✓\nVoice + video recording started ✓\nLive location shared ✓")
+            showLoginModal()
+        }
+
+        // MINI MAP (homepage)
+        // ==================== ACCURATE LOCATION WITH REVERSE GEOCODING ====================
+
+async function getAddressFromCoords(lat, lng) {
+    try {
+        // Free Reverse Geocoding API 1: BigDataCloud (no key needed, good for city)
+        let response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
+        
+        if (!response.ok) {
+            // Fallback to Nominatim (OpenStreetMap)
+            response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`, {
+                headers: { 'User-Agent': 'NYRAsafe-WomensSafetyApp' }
+            });
+        }
+
+        const data = await response.json();
+
+        if (data.city || data.locality) {
+            currentAddress = `${data.city || data.locality}, ${data.state || data.region || 'Telangana'}, India`;
+        } else if (data.address) {
+            currentAddress = `${data.address.suburb || data.address.neighbourhood || ''}, Hyderabad, Telangana`.replace(/^,\s*/, '');
+        } else {
+            currentAddress = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        }
+
+        document.getElementById('current-location-text').textContent = currentAddress;
+        return currentAddress;
+    } catch (e) {
+        console.log("Reverse geocoding failed, using coordinates");
+        currentAddress = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        document.getElementById('current-location-text').textContent = currentAddress;
+        return currentAddress;
+    }
+}
+
+function getAccurateLocation(callback) {
+    if (!navigator.geolocation) {
+        alert("Geolocation is not supported by this browser.");
+        callback();
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        async (position) => {
+            userLat = position.coords.latitude;
+            userLng = position.coords.longitude;
+            currentAccuracy = position.coords.accuracy || 50;
+
+            // Get human-readable address
+            await getAddressFromCoords(userLat, userLng);
+
+            console.log(`✅ Real GPS Location: ${userLat}, ${userLng} | Accuracy: ${Math.round(currentAccuracy)}m | Address: ${currentAddress}`);
+            callback();
+        },
+        (error) => {
+            let msg = "Unable to get your location.";
+            if (error.code === 1) msg = "Location access denied. Please allow permission in browser settings for accurate safety features.";
+            else if (error.code === 2) msg = "Location unavailable. Please turn on GPS and try outdoors.";
+            else if (error.code === 3) msg = "Location request timed out. Please try again.";
+
+            alert(msg);
+            callback(); // use fallback Hyderabad
+        },
+        { 
+            enableHighAccuracy: true,   // Uses GPS for best accuracy
+            maximumAge: 10000, 
+            timeout: 15000 
+        }
+    );
+}
+
+// Updated Mini Map (Home Dashboard)
+function initMiniMap() {
+    getAccurateLocation(() => {
+        if (map) map.remove();
+
+        map = L.map('mini-map', { zoomControl: false, attributionControl: false })
+               .setView([userLat, userLng], 17);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+        const userMarker = L.marker([userLat, userLng], {
+            icon: L.divIcon({
+                html: `<div style="background:#ec4899;width:34px;height:34px;border-radius:50%;border:5px solid white;box-shadow:0 0 0 6px #ec4899;display:flex;align-items:center;justify-content:center;color:white;font-size:22px;">👩🏻</div>`,
+                iconSize: [34, 34]
+            })
+        }).addTo(map)
+          .bindPopup(`<b>You are here</b><br>${currentAddress}<br>Accuracy: ~${Math.round(currentAccuracy)} meters`)
+          .openPopup();
+
+        // Continuous live tracking
+        if (watchId) navigator.geolocation.clearWatch(watchId);
+        watchId = navigator.geolocation.watchPosition(
+            async (position) => {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+                currentAccuracy = position.coords.accuracy;
+
+                map.setView([userLat, userLng], 17);
+                userMarker.setLatLng([userLat, userLng]);
+                userMarker.setPopupContent(`<b>You are here</b><br>${currentAddress}<br>Accuracy: ~${Math.round(currentAccuracy)} meters`);
+
+                await getAddressFromCoords(userLat, userLng);
+            },
+            (err) => console.warn("Watch position error:", err),
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+        );
+    });
+}
+
+// Updated Full Map
+function initFullMap() {
+    getAccurateLocation(() => {
+        if (fullMap) fullMap.remove();
+
+        fullMap = L.map('full-map').setView([userLat, userLng], 18);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(fullMap);
+
+        L.marker([userLat, userLng]).addTo(fullMap)
+         .bindPopup(`<b>Your Live Accurate Location</b><br>${currentAddress}<br>Accuracy: ~${Math.round(currentAccuracy)} meters`);
+    });
+}
+
+        // Trigger full SOS (most important feature)
+        function triggerSOS() {
+            if (!currentUser) return
+            
+            // 1. Send messages to contacts
+            console.log('%c📨 SOS MESSAGES SENT TO ALL EMERGENCY CONTACTS', 'background:#ec4899;color:white;padding:2px 6px;border-radius:2px')
+            alert("🚨 SOS ACTIVATED!\n\nMessages with your live location sent to all saved contacts.")
+            
+            // 2. AI calls control room (speech simulation)
+            const utterance = new SpeechSynthesisUtterance("Alert! NYRAsafe user Priya Sharma has activated SOS at coordinates 17.385, 78.4867. Please respond immediately.")
+            utterance.pitch = 1.1
+            utterance.rate = 0.9
+            speechSynthesis.speak(utterance)
+            
+            // 3. Start automatic voice + video recording
+            startRecording()
+            
+            // 4. Show status
+            const statusEl = document.getElementById('sos-recording-status')
+            if (statusEl) {
+                statusEl.classList.remove('hidden')
+                let seconds = 0
+                setInterval(() => {
+                    if (isRecording) {
+                        seconds++
+                        statusEl.innerHTML = `
+                            <span class="relative flex h-3 w-3">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                            </span>
+                            RECORDING IN PROGRESS — ${seconds < 10 ? '0' : ''}${seconds}:00
+                        `
+                    }
+                }, 1000)
+            }
+            
+            // Auto stop recording after 45 seconds in demo
+            setTimeout(() => {
+                if (isRecording) stopRecording()
+            }, 45000)
+            
+            // Also navigate to SOS panel
+            navigateToSection('sos')
+        }
+
+        // Voice + Video recording
+        async function startRecording() {
+            if (isRecording) return
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true, 
+                    audio: true 
+                })
+                mediaRecorder = new MediaRecorder(stream)
+                recordedChunks = []
+                
+                mediaRecorder.ondataavailable = (e) => recordedChunks.push(e.data)
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' })
+                    console.log('%c🎥 Video + Audio recorded and sent to control room', 'background:#ec4899;color:white;padding:4px 8px')
+                    // In real backend this would be uploaded
+                    stream.getTracks().forEach(track => track.stop())
+                }
+                
+                mediaRecorder.start()
+                isRecording = true
+                console.log('🔴 Recording started (voice + video)')
+            } catch(e) {
+                console.log("Camera/Microphone permission needed for full SOS recording")
+            }
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop()
+                isRecording = false
+                const statusEl = document.getElementById('sos-recording-status')
+                if (statusEl) statusEl.classList.add('hidden')
+            }
+        }
+
+        // Voice SOS (dB detection)
+        async function triggerVoiceSOS() {
+            const statusEl = document.getElementById('voice-status')
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)()
+                const analyser = audioContext.createAnalyser()
+                const microphone = audioContext.createMediaStreamSource(stream)
+                microphone.connect(analyser)
+                analyser.fftSize = 256
+                
+                statusEl.innerHTML = `🎤 Listening... (threshold 70dB)`
+                statusEl.style.background = '#ec4899'
+                statusEl.style.color = 'white'
+                
+                let triggered = false
+                
+                voiceMonitorInterval = setInterval(() => {
+                    const bufferLength = analyser.frequencyBinCount
+                    const dataArray = new Uint8Array(bufferLength)
+                    analyser.getByteFrequencyData(dataArray)
+                    
+                    // Rough dB calculation
+                    let sum = 0
+                    for (let i = 0; i < bufferLength; i++) {
+                        sum += dataArray[i]
+                    }
+                    const average = sum / bufferLength
+                    const db = Math.round(average * 0.8) // Approximate conversion
+                    
+                    if (db > 70 && !triggered) {
+                        triggered = true
+                        clearInterval(voiceMonitorInterval)
+                        stream.getTracks().forEach(track => track.stop())
+                        statusEl.innerHTML = `🚨 VOICE SOS TRIGGERED!`
+                        triggerSOS()
+                    }
+                }, 150)
+                
+                // Auto stop listening after 30s
+                setTimeout(() => {
+                    if (voiceMonitorInterval) {
+                        clearInterval(voiceMonitorInterval)
+                        stream.getTracks().forEach(track => track.stop())
+                        statusEl.innerHTML = `Ready to listen`
+                        statusEl.style.background = ''
+                        statusEl.style.color = ''
+                    }
+                }, 30000)
+                
+            } catch(e) {
+                alert("Please allow microphone access for Voice SOS feature")
+            }
+        }
+
+        // Fake call with AI generated voice
+        function triggerFakeCall() {
+            const messages = [
+                "Hey Priya, it's Riya! Just checking if everything is okay? 😊",
+                "Hi love, your mom here. Call me when you get a minute!",
+                "This is your safety buddy from NYRAsafe. All good?"
+            ]
+            const utterance = new SpeechSynthesisUtterance(messages[Math.floor(Math.random() * messages.length)])
+            utterance.pitch = 1.2
+            utterance.rate = 1.05
+            speechSynthesis.speak(utterance)
+            alert("📱 Fake call started with AI voice.\n\nThe caller will sound like a real friend.")
+        }
+
+        // Loud alarm
+        function triggerAlarm() {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+            let oscillator = audioCtx.createOscillator()
+            let gainNode = audioCtx.createGain()
+            
+            oscillator.connect(gainNode)
+            gainNode.connect(audioCtx.destination)
+            
+            oscillator.frequency.setValueAtTime(680, audioCtx.currentTime)
+            gainNode.gain.value = 0.8
+            oscillator.start()
+            
+            // Siren pattern
+            let i = 0
+            const sirenInterval = setInterval(() => {
+                if (i % 2 === 0) {
+                    oscillator.frequency.setValueAtTime(680, audioCtx.currentTime)
+                } else {
+                    oscillator.frequency.setValueAtTime(920, audioCtx.currentTime)
+                }
+                i++
+                if (i > 18) {
+                    clearInterval(sirenInterval)
+                    oscillator.stop()
+                }
+            }, 220)
+            
+            alert("🔊 110dB alarm sounding! Press OK to stop.")
+            oscillator.stop()
+        }
+
+        // Emergency contacts
+        function addEmergencyContact() {
+            const name = document.getElementById('contact-name').value.trim()
+            const phone = document.getElementById('contact-phone').value.trim()
+            
+            if (!name || !phone) {
+                alert("Please enter name and phone number")
+                return
+            }
+            
+            emergencyContacts.push({ name, phone, id: Date.now() })
+            saveToDB()
+            renderContactsList()
+            
+            // Clear form
+            document.getElementById('contact-name').value = ''
+            document.getElementById('contact-phone').value = ''
+            
+            // Simulate sharing when SOS is active
+            console.log(`📨 New contact ${name} added. They will receive SOS messages.`)
+        }
+
+        function renderContactsList() {
+            const container = document.getElementById('contacts-list')
+            container.innerHTML = ''
+            
+            if (emergencyContacts.length === 0) {
+                container.innerHTML = `<div class="col-span-3 text-center py-12 text-gray-400">No contacts yet.<br>Add your family &amp; friends for instant SOS alerts.</div>`
+                return
+            }
+            
+            emergencyContacts.forEach(contact => {
+                const div = document.createElement('div')
+                div.className = "bg-white border border-pink-100 rounded-3xl p-6 flex justify-between items-center"
+                div.innerHTML = `
+                    <div>
+                        <div class="font-medium">${contact.name}</div>
+                        <div class="text-pink-500">${contact.phone}</div>
+                    </div>
+                    <button onclick="deleteContact(${contact.id});event.stopImmediatePropagation()" class="text-rose-400 text-xl">🗑️</button>
+                `
+                container.appendChild(div)
+            })
+        }
+
+        function deleteContact(id) {
+            emergencyContacts = emergencyContacts.filter(c => c.id !== id)
+            saveToDB()
+            renderContactsList()
+        }
+
+        // Share live location
+        function shareLiveLocation() {
+    const googleLink = `https://maps.google.com/?q=${userLat},${userLng}`;
+    const message = `🚨 NYRAsafe - Live Location of Priya Sharma\nAddress: ${currentAddress}\nAccuracy: ~${Math.round(currentAccuracy)} meters\n${googleLink}\nTime: ${new Date().toLocaleString('en-IN')}`;
+
+    navigator.clipboard.writeText(message);
+    alert(`📍 Accurate Live Location Shared!\n\nAddress: ${currentAddress}\nAccuracy: ~${Math.round(currentAccuracy)}m\n\nMessage + Google Maps link copied for emergency contacts.`);
+}
+
+        function copyLocationLink() {
+            navigator.clipboard.writeText(`https://maps.google.com/?q=${userLat},${userLng}`)
+            alert("✅ Google Maps link copied to clipboard!")
+        }
+
+        // Nearby emergency places
+        function renderNearbyPlaces() {
+            const container = document.getElementById('nearby-list')
+            const places = [
+                { name: "Hyderabad Police Control Room", type: "🚔", distance: "1.2 km", phone: "100" },
+                { name: "Women Police Station, Banjara Hills", type: "👮‍♀️", distance: "2.8 km", phone: "040-2345 6789" },
+                { name: "Continental Hospital", type: "🏥", distance: "0.9 km", phone: "040-6666 8888" },
+                { name: "State Emergency Helpline", type: "📞", distance: "Instant", phone: "112" }
+            ]
+            
+            let html = ''
+            places.forEach(place => {
+                html += `
+                <div class="section-card bg-white rounded-3xl p-6 flex gap-4 items-start">
+                    <div class="text-5xl">${place.type}</div>
+                    <div class="flex-1">
+                        <div class="font-semibold">${place.name}</div>
+                        <div class="text-pink-500 text-sm">${place.distance} away</div>
+                        <a href="tel:${place.phone}" class="inline-block mt-4 bg-pink-100 text-pink-600 text-sm font-medium px-6 py-2 rounded-3xl">Call Now →</a>
+                    </div>
+                </div>`
+            })
+            container.innerHTML = html
+        }
+
+        // Toggle Safe Mode
+        function toggleSafeMode() {
+            const active = document.getElementById('safe-mode-toggle').checked
+            if (active) {
+                alert("🛡️ Safe Mode ACTIVATED\n\nAI will now monitor your route, cab movements, and send alerts if anything seems suspicious.")
+                startRouteMonitoring()
+            } else {
+                if (routeInterval) clearInterval(routeInterval)
+                alert("Safe Mode turned OFF")
+            }
+        }
+
+        // Connect wearable (mock)
+        function connectWearable(type) {
+            alert(`✅ ${type === 'watch' ? 'Smart Watch' : 'Safety Band'} successfully paired!\n\nFall detection + automatic SOS now active.`)
+        }
+
+        // Share cab details (auto-share driver info)
+        function shareCabDetails() {
+            const cabNo = document.getElementById('cab-number').value || "TS09AB1234"
+            console.log(`🚕 CAB DETAILS SHARED:\nDriver: Rajesh Kumar\nVehicle: ${cabNo}\nShared with all emergency contacts`)
+            alert(`✅ Driver details for cab ${cabNo} instantly shared with your emergency contacts!`)
+        }
+
+        // Route monitoring + AI call if deviation
+        function startRouteMonitoring() {
+            document.getElementById('route-status').innerHTML = `🧠 AI Route Monitoring ACTIVE<br><span class="text-xs">Simulating cab journey...</span>`
+            
+            let deviationCount = 0
+            routeInterval = setInterval(() => {
+                deviationCount++
+                if (deviationCount >= 3) {
+                    clearInterval(routeInterval)
+                    // AI calls user
+                    const utterance = new SpeechSynthesisUtterance("Priya, your cab route has changed unexpectedly. Are you feeling safe? Say YES or NO.")
+                    speechSynthesis.speak(utterance)
+                    
+                    // Simulate user response (demo)
+                    setTimeout(() => {
+                        if (confirm("🤖 AI Voice Call from NYRAsafe:\n\nYour route changed. Are you OK?")) {
+                            alert("✅ You said YES. Monitoring continues.")
+                        } else {
+                            alert("🚨 You said NO — FULL SOS triggered automatically!")
+                            triggerSOS()
+                        }
+                    }, 1800)
+                }
+            }, 4500)
+        }
+
+        // Mobile menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu')
+            menu.classList.toggle('hidden')
+        }
+
+        // App initialization
+        window.onload = function() {
+            initializeTailwind()
+            loadFromDB()
+            
+            // Show login button or user if already logged in
+            // Update auth section
+document.getElementById('auth-section').innerHTML = `
+    <div class="flex items-center gap-3">
+        <div class="text-right">
+            <div class="font-semibold">${currentUser.name}</div>
+            <div class="text-xs text-pink-500">${currentUser.email}</div>
+        </div>
+        <div class="w-9 h-9 bg-pink-100 text-pink-500 rounded-2xl flex items-center justify-center text-2xl">👩🏻‍💼</div>
+    </div>
+`;
+            
+            console.log('%c✅ NYRAsafe frontend ready! (Backend simulation via localStorage)', 'background:#ec4899;color:white;padding:1px 4px')
+        }
+
+        // Show Profile Modal
+
+
+// Hide Profile Modal
+function hideProfileModal() {
+    const modal = document.getElementById('profile-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+// Save Profile Changes
+function saveProfileChanges() {
+    const newName = document.getElementById('edit-name').value.trim();
+    
+    if (!newName) {
+        alert("Name cannot be empty");
+        return;
+    }
+
+    // Update current user
+    currentUser.name = newName;
+    
+    // Save to localStorage (demo database)
+    saveToDB();
+    
+    // Update navbar name instantly
+    const navName = document.getElementById('nav-user-name');
+    if (navName) navName.textContent = newName;
+    
+    // Show success message
+    alert(`✅ Profile updated successfully!\nNew name: ${newName}`);
+    
+    hideProfileModal();
+}
+
+// ==================== IMPROVED SHOW/HIDE PASSWORD ====================
+let isPasswordVisible = false;
+
+function togglePasswordVisibility() {
+    const passwordField = document.getElementById('login-password');
+    const eyeSpan = document.getElementById('eye-icon');
+    
+    if (!passwordField || !eyeSpan) return;
+
+    isPasswordVisible = !isPasswordVisible;
+
+    if (isPasswordVisible) {
+        passwordField.type = "text";
+        eyeSpan.textContent = "🙈";
+    } else {
+        passwordField.type = "password";
+        eyeSpan.textContent = "👁️";
+    }
+}
+
+// Attach the click event safely
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleBtn = document.getElementById('toggle-password-btn');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', togglePassword);
+    }
+});
+    </script>
+
+    <!-- PROFILE MODAL -->
+<div id="profile-modal" onclick="if(event.target.id === 'profile-modal') hideProfileModal()" 
+     class="hidden fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center">
+    <div onclick="event.stopImmediatePropagation()" 
+         class="bg-white rounded-3xl max-w-md w-full mx-4 p-8">
+        
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-semibold">My Profile</h2>
+            <button onclick="hideProfileModal()" class="text-3xl text-gray-400 hover:text-gray-600">×</button>
+        </div>
+
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-24 h-24 bg-pink-100 rounded-full flex items-center justify-center text-6xl mb-4">
+                👩🏻
+            </div>
+            <p id="modal-user-email" class="text-gray-500 text-sm"></p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-2">Full Name</label>
+                <input id="edit-name" 
+                       type="text" 
+                       class="w-full px-6 py-4 border border-gray-200 rounded-3xl focus:border-pink-400 outline-none text-lg">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-600 mb-2">Email / Phone</label>
+                <input id="edit-email" 
+                       type="text" 
+                       readonly
+                       class="w-full px-6 py-4 border border-gray-200 rounded-3xl bg-gray-100 text-gray-500">
+            </div>
+        </div>
+
+        <div class="mt-10 flex gap-4">
+            <button onclick="hideProfileModal()" 
+                    class="flex-1 py-4 border border-gray-300 text-gray-700 font-semibold rounded-3xl">
+                Cancel
+            </button>
+            <button onclick="saveProfileChanges()" 
+                    class="flex-1 py-4 bg-pink-500 hover:bg-pink-600 text-white font-semibold rounded-3xl transition-colors">
+                Save Changes
+            </button>
+        </div>
+    </div>
+</div>
+</body>
+</html>
